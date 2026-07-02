@@ -79,7 +79,7 @@ enum MarkdownFlavor: String, CaseIterable, Sendable, Identifiable {
     ///
     /// GitHub source is already GFM and returned unchanged. Slack source has its bold, strikethrough,
     /// and link tokens rewritten; underscore italics already read as italics in GFM. Fenced code
-    /// blocks and inline code spans are left untouched so placeholders (e.g. `{dad_joke}`) survive.
+    /// blocks and inline code spans are left untouched so placeholders (e.g. `{{dad_joke}}`) survive.
     func renderableGFM(from source: String) -> String {
         guard self == .slack else { return source }
 

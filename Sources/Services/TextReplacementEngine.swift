@@ -28,37 +28,37 @@ struct TextReplacementEngine {
 
         var result = text
 
-        // 1. {dad_joke}
+        // 1. {{dad_joke}}
         if dadJokeEnabled {
             result = try await replaceDadJokes(in: result)
         }
 
-        // 2. {format_date('FMT')}
+        // 2. {{format_date('FMT')}}
         if formatDateEnabled {
             result = replaceFormatDate(in: result, date: date)
         }
 
-        // 3. {yesterday} / {yesterday('FMT')}
+        // 3. {{yesterday}} / {{yesterday('FMT')}}
         if yesterdayEnabled {
             result = replaceYesterday(in: result, date: date)
         }
 
-        // 4. {fun_fact}
+        // 4. {{fun_fact}}
         if funFactEnabled {
             result = try await replaceFunFacts(in: result)
         }
 
-        // 5. {affirmation}
+        // 5. {{affirmation}}
         if affirmationEnabled {
             result = try await replaceAffirmations(in: result)
         }
 
-        // 6. {emoji_of_day}
+        // 6. {{emoji_of_day}}
         if emojiOfDayEnabled {
             result = replaceEmojiOfDay(in: result, date: date)
         }
 
-        // 7. {entry_date} / {entry_date('FMT')}
+        // 7. {{entry_date}} / {{entry_date('FMT')}}
         if entryDateEnabled {
             result = replaceEntryDate(in: result, entryDate: entryDate)
         }
@@ -72,7 +72,7 @@ struct TextReplacementEngine {
     }
 
     private func replaceDadJokes(in text: String) async throws -> String {
-        let token = "{dad_joke}"
+        let token = "{{dad_joke}}"
         guard text.contains(token) else { return text }
         var result = text
         while result.contains(token) {
@@ -85,17 +85,17 @@ struct TextReplacementEngine {
     }
 
     private func replaceFormatDate(in text: String, date: Date) -> String {
-        replaceDateTokens(pattern: #"\{(?:format_date|today)(?:\(([^)]+)\))?\}"#, in: text, date: date)
+        replaceDateTokens(pattern: #"\{\{(?:format_date|today)(?:\(([^)]+)\))?\}\}"#, in: text, date: date)
     }
 
     private func replaceYesterday(in text: String, date: Date) -> String {
-        replaceDateTokens(pattern: #"\{(?:yesterday|previous)(?:\(([^)]+)\))?\}"#, in: text, date: previousWorkday(from: date))
+        replaceDateTokens(pattern: #"\{\{(?:yesterday|previous)(?:\(([^)]+)\))?\}\}"#, in: text, date: previousWorkday(from: date))
     }
 
-    // Replaces {entry_date} / {entry_date('FMT')} with the entry's own date.
+    // Replaces {{entry_date}} / {{entry_date('FMT')}} with the entry's own date.
     // When there is no entry context (entryDate == nil), the token is stripped to "".
     private func replaceEntryDate(in text: String, entryDate: Date?) -> String {
-        let pattern = #"\{entry_date(?:\(([^)]+)\))?\}"#
+        let pattern = #"\{\{entry_date(?:\(([^)]+)\))?\}\}"#
         guard let entryDate else {
             guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
             let range = NSRange(text.startIndex..., in: text)
@@ -134,7 +134,7 @@ struct TextReplacementEngine {
     }
 
     private func replaceFunFacts(in text: String) async throws -> String {
-        let token = "{fun_fact}"
+        let token = "{{fun_fact}}"
         guard text.contains(token) else { return text }
         var result = text
         while result.contains(token) {
@@ -147,7 +147,7 @@ struct TextReplacementEngine {
     }
 
     private func replaceAffirmations(in text: String) async throws -> String {
-        let token = "{affirmation}"
+        let token = "{{affirmation}}"
         guard text.contains(token) else { return text }
         var result = text
         while result.contains(token) {
@@ -160,11 +160,11 @@ struct TextReplacementEngine {
     }
 
     private func replaceEmojiOfDay(in text: String, date: Date) -> String {
-        guard text.contains("{emoji_of_day}") else { return text }
+        guard text.contains("{{emoji_of_day}}") else { return text }
         let cal = Calendar.current
         let dayOfYear = cal.ordinality(of: .day, in: .year, for: date) ?? 1
         let emoji = Self.dailyEmojis[(dayOfYear - 1) % Self.dailyEmojis.count]
-        return text.replacingOccurrences(of: "{emoji_of_day}", with: emoji)
+        return text.replacingOccurrences(of: "{{emoji_of_day}}", with: emoji)
     }
 
     private static let dailyEmojis: [String] = [

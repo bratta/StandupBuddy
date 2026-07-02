@@ -70,17 +70,17 @@ Entry text can include special tokens that are expanded at generate time:
 
 | Token | Expands to |
 |---|---|
-| `{dad_joke}` | A random dad joke from [icanhazdadjoke.com](https://icanhazdadjoke.com). |
-| `{today}` | The current workday name (e.g. `Friday`). Accepts an optional strftime format: `{today('%A')}`. |
-| `{format_date}` | A synonym for `{today}`. |
-| `{previous}` | The previous workday name (e.g. `Friday`). Accepts an optional strftime format: `{previous('%Y-%m-%d')}`. |
-| `{yesterday}` | A synonym for `{previous}`. |
-| `{fun_fact}` | A random fun fact from [uselessfacts.jsph.pl](https://uselessfacts.jsph.pl). |
-| `{affirmation}` | A random positive affirmation from [affirmations.dev](https://www.affirmations.dev). |
-| `{emoji_of_day}` | A consistent emoji for today's date — changes each day, the same for everyone. |
-| `{entry_date}` | The date of the entry the token appears in (e.g. `2025-06-02`). Accepts an optional strftime format: `{entry_date('%A')}`. |
+| `{{dad_joke}}` | A random dad joke from [icanhazdadjoke.com](https://icanhazdadjoke.com). |
+| `{{today}}` | The current workday name (e.g. `Friday`). Accepts an optional strftime format: `{{today('%A')}}`. |
+| `{{format_date}}` | A synonym for `{{today}}`. |
+| `{{previous}}` | The previous workday name (e.g. `Friday`). Accepts an optional strftime format: `{{previous('%Y-%m-%d')}}`. |
+| `{{yesterday}}` | A synonym for `{{previous}}`. |
+| `{{fun_fact}}` | A random fun fact from [uselessfacts.jsph.pl](https://uselessfacts.jsph.pl). |
+| `{{affirmation}}` | A random positive affirmation from [affirmations.dev](https://www.affirmations.dev). |
+| `{{emoji_of_day}}` | A consistent emoji for today's date — changes each day, the same for everyone. |
+| `{{entry_date}}` | The date of the entry the token appears in (e.g. `2025-06-02`). Accepts an optional strftime format: `{{entry_date('%A')}}`. |
 
-Each built-in token can be toggled on or off, and custom regex-based replacements can be configured — see [Settings](#settings) below.
+Tokens use double curly braces (mustache/handlebars-style) so a single brace inside a pasted code snippet doesn't get mistaken for a replacement. Each built-in token can be toggled on or off, and custom regex-based replacements can be configured — see [Settings](#settings) below.
 
 ## Settings
 
@@ -89,7 +89,7 @@ Settings is organized into tabs.
 ### General
 
 - **Markdown Engine** — choose the [Markdown flavor](#markdown-flavor).
-- **Built-in Text Replacements** — toggle each token from the table above. Tokens that hit an external API (`{dad_joke}`, `{fun_fact}`, `{affirmation}`) can be disabled if you'd rather not make network calls; the date and emoji tokens require no network access.
+- **Built-in Text Replacements** — toggle each token from the table above. Tokens that hit an external API (`{{dad_joke}}`, `{{fun_fact}}`, `{{affirmation}}`) can be disabled if you'd rather not make network calls; the date and emoji tokens require no network access.
 
 ### Database
 
@@ -109,7 +109,7 @@ You can move the database later under **Settings → Database**:
 **Settings → Sections** controls which sections appear in generated standups and what they're called:
 
 - Toggle any of **Previous**, **Today**, **Blockers**, **Open Pull Requests**, and **Gratitude/Joy/Others** on or off. Disabled sections are hidden from the preview and excluded from the generated output.
-- Give any section a **custom header**. Leave it blank to use the default. Headers support text replacements like `{yesterday}` and `{format_date('%A')}`.
+- Give any section a **custom header**. Leave it blank to use the default. Headers support text replacements like `{{yesterday}}` and `{{format_date('%A')}}`.
 - **Hide empty sections** — when enabled, any section with no content is omitted entirely from the generated standup instead of showing a `* None` bullet. Off by default.
 
 ### Text Replacements
