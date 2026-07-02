@@ -71,6 +71,8 @@ struct EntryRowView: View {
                         .cornerRadius(3)
                 }
             }
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { isEditing = true }
 
             Spacer()
 
