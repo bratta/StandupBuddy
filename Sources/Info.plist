@@ -18,6 +18,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Standup Buddy searches Apple Music for your song of the day and adds it to your archive playlist.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Standup Buddy reads your calendars so you can turn today's events into standup entries.</string>
 	<key>NSHumanReadableCopyright</key>

@@ -2,11 +2,13 @@ import SwiftUI
 
 private enum MainTab: String, CaseIterable {
     case entries = "Entries"
+    case songOfDay = "Song of the Day"
     case quickPreview = "Quick Preview"
 
     var icon: String {
         switch self {
         case .entries: return "list.bullet"
+        case .songOfDay: return "music.note"
         case .quickPreview: return "eye"
         }
     }
@@ -14,6 +16,7 @@ private enum MainTab: String, CaseIterable {
     var activeColor: Color {
         switch self {
         case .entries: return .textPrimary
+        case .songOfDay: return Color(red: 0.867, green: 0.627, blue: 0.867) // #DDA0DD
         case .quickPreview: return Color(red: 0.612, green: 0.753, blue: 0.961) // #9CC0F5
         }
     }
@@ -122,6 +125,8 @@ struct ContentView: View {
         switch selectedTab {
         case .entries:
             DataEntryView()
+        case .songOfDay:
+            SongOfDayView()
         case .quickPreview:
             SectionsView()
         }

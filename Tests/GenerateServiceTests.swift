@@ -8,7 +8,16 @@ struct GenerateServiceTests {
     static let monday = DateComponents(calendar: .current, year: 2025, month: 6, day: 2).date!
     static let friday = DateComponents(calendar: .current, year: 2025, month: 5, day: 30).date!
 
-    func makeDB(standupItems: [(Date, String)] = [], blockers: [String] = [], gratitude: [String] = [], markdownFormat: MarkdownFlavor? = nil) throws -> DatabaseQueue {
+    func makeDB(
+        standupItems: [(Date, String)] = [],
+        blockers: [String] = [],
+        gratitude: [String] = [],
+        markdownFormat: MarkdownFlavor? = nil,
+        songs: [SongOfDay] = [],
+        songOfDayEnabled: Bool? = nil,
+        songLineTemplate: String? = nil,
+        songPlaylistShareURL: String? = nil
+    ) throws -> DatabaseQueue {
         let db = try DatabaseQueue()
         try db.write { d in
             try d.create(table: "standupItem") { t in
@@ -46,6 +55,19 @@ struct GenerateServiceTests {
                 t.column("endDate", .text).notNull()
                 t.column("note", .text).notNull()
             }
+            try d.create(table: "songOfDay") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("date", .text).notNull()
+                t.column("artist", .text).notNull()
+                t.column("title", .text).notNull()
+                t.column("appleMusicID", .text).notNull()
+                t.column("appleMusicURL", .text).notNull()
+                t.column("youtubeURL", .text).notNull()
+                t.column("notes", .text).notNull()
+                t.column("addedToPlaylist", .boolean).notNull()
+                t.column("createdAt", .text).notNull()
+                t.column("updatedAt", .text).notNull()
+            }
             try d.create(table: "setting") { t in
                 t.primaryKey("id", .text)
                 t.column("value", .text).notNull()
@@ -54,6 +76,15 @@ struct GenerateServiceTests {
             try d.execute(sql: "INSERT INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.formatDateEnabledKey, "false"])
             if let markdownFormat {
                 try d.execute(sql: "INSERT INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.markdownFormatKey, markdownFormat.rawValue])
+            }
+            if let songOfDayEnabled {
+                try d.execute(sql: "INSERT INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.songOfDayEnabledKey, songOfDayEnabled ? "true" : "false"])
+            }
+            if let songLineTemplate {
+                try d.execute(sql: "INSERT INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.songLineTemplateKey, songLineTemplate])
+            }
+            if let songPlaylistShareURL {
+                try d.execute(sql: "INSERT INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.songPlaylistShareURLKey, songPlaylistShareURL])
             }
 
             for (date, detail) in standupItems {
@@ -67,6 +98,10 @@ struct GenerateServiceTests {
             for detail in gratitude {
                 var item = StandupItem(date: Self.monday, details: detail, category: .gratitude)
                 try item.insert(d)
+            }
+            for song in songs {
+                var song = song
+                try song.insert(d)
             }
         }
         return db
@@ -136,6 +171,55 @@ struct GenerateServiceTests {
         #expect(output.contains("**Previous:**\n* None"))
         #expect(output.contains("**Open Pull Requests:**"))
         #expect(output.contains("* My Repo: [Fix the thing](https://github.com/org/repo/pull/1)"))
+    }
+
+    @Test("song of the day section renders after gratitude for today's song")
+    func songOfDayRendered() async throws {
+        let song = SongOfDay(
+            date: Self.monday,
+            artist: "Mono Puff",
+            title: "Creepy",
+            youtubeURL: "https://www.youtube.com/watch?v=cng85fJjkNg",
+            notes: "Side project from John F. of TMBG"
+        )
+        let db = try makeDB(songs: [song], songPlaylistShareURL: "https://music.apple.com/us/playlist/pl.123")
+        var svc = GenerateService(dbQueue: db)
+        svc.prFetcher = { _ in [] }
+        let output = try await svc.generate(today: Self.monday)
+        #expect(output.contains("*Song of the Day:*\n* 🎵 [Mono Puff - Creepy](https://www.youtube.com/watch?v=cng85fJjkNg) 🎵 - Side project from John F. of TMBG - [Playlist](https://music.apple.com/us/playlist/pl.123)"))
+        let gratitudeIndex = try #require(output.range(of: "*Gratitude/Joy/Others:*")).lowerBound
+        let songIndex = try #require(output.range(of: "*Song of the Day:*")).lowerBound
+        #expect(gratitudeIndex < songIndex)
+    }
+
+    @Test("song of the day section is skipped entirely with no song for today")
+    func songOfDaySkippedWhenAbsent() async throws {
+        let db = try makeDB(songs: [SongOfDay(date: Self.friday, artist: "A", title: "B")])
+        var svc = GenerateService(dbQueue: db)
+        svc.prFetcher = { _ in [] }
+        let output = try await svc.generate(today: Self.monday)
+        #expect(!output.contains("Song of the Day"))
+    }
+
+    @Test("song of the day section is skipped when the toggle is off")
+    func songOfDaySkippedWhenDisabled() async throws {
+        let db = try makeDB(songs: [SongOfDay(date: Self.monday, artist: "A", title: "B")], songOfDayEnabled: false)
+        var svc = GenerateService(dbQueue: db)
+        svc.prFetcher = { _ in [] }
+        let output = try await svc.generate(today: Self.monday)
+        #expect(!output.contains("Song of the Day"))
+    }
+
+    @Test("custom song line template is honored")
+    func songOfDayCustomTemplate() async throws {
+        let db = try makeDB(
+            songs: [SongOfDay(date: Self.monday, artist: "Mono Puff", title: "Creepy")],
+            songLineTemplate: "{{artist}} rules"
+        )
+        var svc = GenerateService(dbQueue: db)
+        svc.prFetcher = { _ in [] }
+        let output = try await svc.generate(today: Self.monday)
+        #expect(output.contains("*Song of the Day:*\n* Mono Puff rules"))
     }
 
     @Test("Slack flavor uses single-asterisk headers")

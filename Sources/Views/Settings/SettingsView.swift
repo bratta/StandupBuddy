@@ -28,6 +28,10 @@ struct SettingsView: View {
             CalendarSettingsView()
                 .tabItem { Label("Calendars", systemImage: "calendar") }
                 .environment(model)
+
+            MusicSettingsView()
+                .tabItem { Label("Music", systemImage: "music.note") }
+                .environment(model)
         }
         .frame(width: 700, height: 420)
         .task { await model.loadAll() }
