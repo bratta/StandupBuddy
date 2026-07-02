@@ -59,4 +59,16 @@ extension Setting {
 
     // Hide sections with no content from the generated output
     static let hideEmptySectionsKey = "hideEmptySections"
+
+    // Song of the Day
+    static let songOfDayEnabledKey = "songOfDayEnabled"
+    static let songOfDayHeaderKey = "songOfDayHeader"
+    static let songOfDayHeaderDefault = "Song of the Day"
+    // Song line template (empty string = use built-in default). Uses a literal 🎵
+    // rather than Slack's :musical_note: shortcode so the default renders in both flavors.
+    static let songLineTemplateKey = "songLineTemplate"
+    static let songLineTemplateDefault = "🎵 {{song_link}} 🎵 - {{notes}} - {{playlist_link}}"
+    static let songPlaylistIDKey = "songPlaylistID"
+    static let songPlaylistNameKey = "songPlaylistName"
+    static let songPlaylistShareURLKey = "songPlaylistShareURL"
 }

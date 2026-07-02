@@ -62,6 +62,13 @@ struct StandupSectionsSettingsView: View {
                         enabled: model.gratitudeEnabled,
                         enabledKey: Setting.gratitudeEnabledKey
                     )
+                    sectionRow(
+                        placeholder: Setting.songOfDayHeaderDefault,
+                        value: model.songOfDayHeader,
+                        headerKey: Setting.songOfDayHeaderKey,
+                        enabled: model.songOfDayEnabled,
+                        enabledKey: Setting.songOfDayEnabledKey
+                    )
                 }
                 .padding(.vertical, 4)
             } header: {

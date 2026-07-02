@@ -183,6 +183,34 @@ final class AppDatabase: Sendable {
             }
         }
 
+        migrator.registerMigration("v7_songOfDay") { db in
+            try db.create(table: "songOfDay") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("date", .text).notNull()
+                t.column("artist", .text).notNull().defaults(to: "")
+                t.column("title", .text).notNull().defaults(to: "")
+                t.column("appleMusicID", .text).notNull().defaults(to: "")
+                t.column("appleMusicURL", .text).notNull().defaults(to: "")
+                t.column("youtubeURL", .text).notNull().defaults(to: "")
+                t.column("notes", .text).notNull().defaults(to: "")
+                t.column("addedToPlaylist", .boolean).notNull().defaults(to: false)
+                t.column("createdAt", .text).notNull()
+                t.column("updatedAt", .text).notNull()
+            }
+            try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.songOfDayEnabledKey, "true"])
+            // Empty value means "use built-in default"
+            let emptyKeys = [
+                Setting.songOfDayHeaderKey,
+                Setting.songLineTemplateKey,
+                Setting.songPlaylistIDKey,
+                Setting.songPlaylistNameKey,
+                Setting.songPlaylistShareURLKey,
+            ]
+            for key in emptyKeys {
+                try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [key, ""])
+            }
+        }
+
         return migrator
     }
 }

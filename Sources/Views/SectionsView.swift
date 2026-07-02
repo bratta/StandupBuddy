@@ -102,6 +102,22 @@ struct SectionsView: View {
             }
         }
 
+        // Song of the Day: skipped entirely when no song exists for today.
+        // Rendered locally (no TextReplacementEngine) — leftover {{tokens}}
+        // get the same code-span highlighting as everything else here.
+        if model.songOfDayEnabled, let song = model.todaySong {
+            let header = model.songOfDayHeader.isEmpty ? Setting.songOfDayHeaderDefault : model.songOfDayHeader
+            if !lines.isEmpty { lines.append("") }
+            lines.append(model.markdownFlavor.header(header))
+            let line = SongLineRenderer.render(
+                template: model.songLineTemplate,
+                song: song,
+                playlistURL: model.songPlaylistShareURL,
+                flavor: model.markdownFlavor
+            )
+            lines.append("* \(line)")
+        }
+
         if lines.isEmpty {
             return "*(No sections enabled)*"
         }

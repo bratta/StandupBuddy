@@ -42,6 +42,10 @@ struct GenerateService {
 
         let prs = await fetchPRsSafely(repos: repos)
 
+        let todaySong = try? await dbQueue.read { db in
+            try Queries.song(forDate: today).fetchOne(db)
+        }
+
         let (rawPrevHeader, rawTodayHeader, rawBlockersHeader, rawPRsHeader, rawGratHeader) =
             try await dbQueue.read { db in (
                 try Queries.settingString(key: Setting.previousHeaderKey, db: db),
@@ -49,6 +53,13 @@ struct GenerateService {
                 try Queries.settingString(key: Setting.blockersHeaderKey, db: db),
                 try Queries.settingString(key: Setting.openPRsHeaderKey, db: db),
                 try Queries.settingString(key: Setting.gratitudeHeaderKey, db: db)
+            ) }
+
+        let (rawSongHeader, songLineTemplate, songPlaylistShareURL) =
+            try await dbQueue.read { db in (
+                try Queries.settingString(key: Setting.songOfDayHeaderKey, db: db),
+                try Queries.settingString(key: Setting.songLineTemplateKey, db: db),
+                try Queries.settingString(key: Setting.songPlaylistShareURLKey, db: db)
             ) }
 
         let (previousEnabled, todayEnabled, blockersEnabled, openPRsEnabled, gratitudeEnabled, hideEmptySections) =
@@ -61,6 +72,10 @@ struct GenerateService {
                 try Queries.setting(key: Setting.hideEmptySectionsKey, default: false, db: db)
             ) }
 
+        let songOfDayEnabled = try await dbQueue.read { db in
+            try Queries.setting(key: Setting.songOfDayEnabledKey, db: db)
+        }
+
         let flavor = MarkdownFlavor(rawValue:
             try await dbQueue.read { db in try Queries.settingString(key: Setting.markdownFormatKey, db: db) }
         ) ?? .slack
@@ -70,6 +85,7 @@ struct GenerateService {
         let blockersHeader = rawBlockersHeader.isEmpty ? Setting.blockersHeaderDefault : try await textEngine.process(rawBlockersHeader, date: today)
         let prsHeader = rawPRsHeader.isEmpty ? Setting.openPRsHeaderDefault : try await textEngine.process(rawPRsHeader, date: today)
         let gratHeader = rawGratHeader.isEmpty ? Setting.gratitudeHeaderDefault : try await textEngine.process(rawGratHeader, date: today)
+        let songHeader = rawSongHeader.isEmpty ? Setting.songOfDayHeaderDefault : try await textEngine.process(rawSongHeader, date: today)
 
         var lines: [String] = []
 
@@ -140,6 +156,22 @@ struct GenerateService {
                     lines.append("* \(text)")
                 }
             }
+        }
+
+        // Song of the Day — skipped entirely (no "* None") when no song exists for
+        // today, regardless of hideEmptySections. The song tokens render first, then
+        // the line flows through the text engine so {{format_date}} etc. still work.
+        if songOfDayEnabled, let song = todaySong {
+            if !lines.isEmpty { lines.append("") }
+            lines.append(flavor.header(songHeader))
+            let raw = SongLineRenderer.render(
+                template: songLineTemplate,
+                song: song,
+                playlistURL: songPlaylistShareURL,
+                flavor: flavor
+            )
+            let text = try await textEngine.process(raw, date: today, entryDate: song.date)
+            lines.append("* \(text)")
         }
 
         return lines.joined(separator: "\n")

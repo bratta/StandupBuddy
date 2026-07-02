@@ -21,6 +21,14 @@ final class AppModel {
     var todayItems: [StandupItem] = []
     var blockerItems: [StandupItem] = []
     var gratitudeItems: [StandupItem] = []
+    var todaySong: SongOfDay? = nil
+
+    // Song of the Day list state
+    let musicService = MusicService()
+    var songs: [SongOfDay] = []
+    var totalSongCount: Int = 0
+    var songPage: Int = 0
+    var songPlaylistWarning: String? = nil
 
     // Settings
     var dadJokeEnabled: Bool = true
@@ -56,6 +64,14 @@ final class AppModel {
     var gratitudeEnabled: Bool = true
     var hideEmptySections: Bool = false
 
+    // Song of the Day settings
+    var songOfDayEnabled: Bool = true
+    var songOfDayHeader: String = ""
+    var songLineTemplate: String = ""
+    var songPlaylistID: String = ""
+    var songPlaylistName: String = ""
+    var songPlaylistShareURL: String = ""
+
     init(manager: DatabaseManager) {
         self.manager = manager
     }
@@ -64,12 +80,17 @@ final class AppModel {
         max(1, Int(ceil(Double(totalItemCount) / Double(pageSize))))
     }
 
+    var songPageCount: Int {
+        max(1, Int(ceil(Double(totalSongCount) / Double(pageSize))))
+    }
+
     // MARK: - Load
 
     func loadAll() async {
         await loadSettings()
         await loadItems()
         await loadSectionItems()
+        await loadSongs()
         await loadRepos()
         await loadCustomReplacements()
         await loadCalendars()
@@ -111,6 +132,23 @@ final class AppModel {
             gratitudeItems = try await dbQueue.read { db in
                 try Queries.openItems(category: .gratitude).fetchAll(db)
             }
+            todaySong = try await dbQueue.read { db in
+                try Queries.song(forDate: today).fetchOne(db)
+            }
+        } catch {}
+    }
+
+    func loadSongs() async {
+        guard let dbQueue else { return }
+        do {
+            let page = songPage
+            let size = pageSize
+            let count = try await dbQueue.read { db in try Int.fetchOne(db, Queries.songCount()) ?? 0 }
+            let fetched = try await dbQueue.read { db in
+                try Queries.pagedSongs(page: page, pageSize: size).fetchAll(db)
+            }
+            totalSongCount = count
+            songs = fetched
         } catch {}
     }
 
@@ -149,6 +187,15 @@ final class AppModel {
                 try Queries.settingString(key: Setting.markdownFormatKey, db: db)
             }
             markdownFlavor = MarkdownFlavor(rawValue: flavorRaw) ?? .slack
+            (songOfDayEnabled, songOfDayHeader, songLineTemplate, songPlaylistID, songPlaylistName, songPlaylistShareURL) =
+                try await dbQueue.read { db in (
+                    try Queries.setting(key: Setting.songOfDayEnabledKey, db: db),
+                    try Queries.settingString(key: Setting.songOfDayHeaderKey, db: db),
+                    try Queries.settingString(key: Setting.songLineTemplateKey, db: db),
+                    try Queries.settingString(key: Setting.songPlaylistIDKey, db: db),
+                    try Queries.settingString(key: Setting.songPlaylistNameKey, db: db),
+                    try Queries.settingString(key: Setting.songPlaylistShareURLKey, db: db)
+                ) }
         } catch {}
     }
 
@@ -276,6 +323,83 @@ final class AppModel {
         await setSetting(key: Setting.showCompletedEntriesKey, value: value)
         currentPage = 0
         await loadItems()
+    }
+
+    // MARK: - Song of the Day mutations
+
+    /// Returns the inserted song (with its id) so callers can follow up with
+    /// `addSongToPlaylist`.
+    @discardableResult
+    func addSong(_ song: SongOfDay) async -> SongOfDay? {
+        guard let dbQueue else { return nil }
+        do {
+            let copy = song
+            let inserted = try await dbQueue.write { db in
+                var mutable = copy
+                try mutable.insert(db)
+                return mutable
+            }
+            songPage = 0
+            await loadSongs()
+            await loadSectionItems()
+            return inserted
+        } catch { return nil }
+    }
+
+    func updateSong(_ song: SongOfDay) async {
+        guard let dbQueue else { return }
+        do {
+            let copy = song
+            try await dbQueue.write { db in
+                var mutable = copy
+                try mutable.update(db)
+            }
+            await loadSongs()
+            await loadSectionItems()
+        } catch {}
+    }
+
+    func deleteSong(_ song: SongOfDay) async {
+        guard let dbQueue else { return }
+        do {
+            let copy = song
+            try await dbQueue.write { db in try copy.delete(db) }
+            if songPage > 0 && songs.count == 1 {
+                songPage -= 1
+            }
+            await loadSongs()
+            await loadSectionItems()
+        } catch {}
+    }
+
+    func goToSongPage(_ page: Int) async {
+        songPage = max(0, min(page, songPageCount - 1))
+        await loadSongs()
+    }
+
+    /// Adds the song's Apple Music match to the configured archive playlist.
+    /// The database row is independent of this — failure only sets a warning
+    /// the user can act on (fix settings, retry from the row's context menu).
+    @discardableResult
+    func addSongToPlaylist(_ song: SongOfDay) async -> Bool {
+        guard !song.appleMusicID.isEmpty else {
+            songPlaylistWarning = "\"\(song.displayName)\" wasn't added to the playlist: no Apple Music match. Edit the song and search Apple Music first."
+            return false
+        }
+        guard !songPlaylistID.isEmpty else {
+            songPlaylistWarning = "\"\(song.displayName)\" wasn't added to the playlist: no archive playlist selected in Settings → Music."
+            return false
+        }
+        do {
+            try await musicService.addSong(catalogID: song.appleMusicID, toPlaylistID: songPlaylistID)
+            var updated = song
+            updated.addedToPlaylist = true
+            await updateSong(updated)
+            return true
+        } catch {
+            songPlaylistWarning = "\"\(song.displayName)\" wasn't added to the playlist: \(error.localizedDescription)"
+            return false
+        }
     }
 
     // MARK: - Setting mutations

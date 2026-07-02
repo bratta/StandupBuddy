@@ -68,6 +68,33 @@ struct Queries {
             .order(StandupItem.Columns.date.asc, StandupItem.Columns.createdAt.asc)
     }
 
+    // MARK: - SongOfDay
+
+    static func pagedSongs(page: Int, pageSize: Int = 20) -> QueryInterfaceRequest<SongOfDay> {
+        SongOfDay
+            .order(SongOfDay.Columns.date.desc, SongOfDay.Columns.createdAt.desc)
+            .limit(pageSize, offset: page * pageSize)
+    }
+
+    static func songCount() -> SQLRequest<Int> {
+        SQLRequest(sql: "SELECT COUNT(*) FROM songOfDay")
+    }
+
+    /// The song for a given day. Ordered so `fetchOne` returns the most recently
+    /// created row when more than one song shares the date ("latest wins").
+    static func song(forDate date: Date) -> QueryInterfaceRequest<SongOfDay> {
+        let cal = Calendar.current
+        let startOfDay = cal.startOfDay(for: date)
+        let endOfDay = cal.date(byAdding: .day, value: 1, to: startOfDay)!
+        let fmt = ISO8601DateFormatter()
+        fmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let start = fmt.string(from: startOfDay)
+        let end = fmt.string(from: endOfDay)
+        return SongOfDay
+            .filter(SongOfDay.Columns.date >= start && SongOfDay.Columns.date < end)
+            .order(SongOfDay.Columns.createdAt.desc)
+    }
+
     // MARK: - Settings
 
     static func setting(key: String, default defaultValue: Bool = true, db: Database) throws -> Bool {

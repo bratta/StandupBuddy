@@ -16,9 +16,10 @@ Standup Buddy keeps a running log of work entries organized into three categorie
 - **Blocker** — open items that stay in the output until manually closed
 - **Gratitude/Joy/Others** — open items similar to blockers
 
-The main window has two tabs:
+The main window has three tabs:
 
 - **Entries** — add, edit, and complete your log entries
+- **Song of the Day** — log a song for today and (optionally) archive it to an Apple Music playlist — see [Song of the Day](#song-of-the-day)
 - **Quick Preview** — a read-only look at your current sections
 
 The window toolbar holds three actions:
@@ -82,6 +83,35 @@ Entry text can include special tokens that are expanded at generate time:
 
 Tokens use double curly braces (mustache/handlebars-style) so a single brace inside a pasted code snippet doesn't get mistaken for a replacement. Each built-in token can be toggled on or off, and custom regex-based replacements can be configured — see [Settings](#settings) below.
 
+## Song of the Day
+
+The **Song of the Day** tab lets you log a song for today and (optionally) archive it to an Apple Music playlist. When a song exists for today, generated standups get an extra section:
+
+```
+*Song of the Day:*
+* 🎵 [Mono Puff - Creepy](https://www.youtube.com/watch?v=cng85fJjkNg) 🎵 - Side project from John F. of TMBG - [Playlist](https://music.apple.com/...)
+```
+
+If no song is logged for today, the section is skipped entirely — no `* None` placeholder, and it doesn't count as an "empty section" for the [Hide empty sections](#sections) setting.
+
+**Adding a song:**
+
+1. Enter an **Artist** and **Song title**.
+2. Click **Search Apple Music** to find a catalog match (requires an Apple Music subscription and authorization — see [Music](#music)). Picking a result fills in the Apple Music link and canonicalizes the artist/title spelling. Editing the artist or title afterward clears the match.
+3. Click **Search YouTube** to open a YouTube search for the song in your browser, then paste the video URL into the **YouTube URL** field.
+4. Add optional **Notes**, then click **Add**. If the song matched on Apple Music and an archive playlist is configured, it's added to the playlist automatically.
+
+Each row in the list shows the date, badges for what's attached (YouTube, Apple Music, In Playlist), and any notes. Double-click a row (or its **Edit** button) to edit it in place — the date, artist, title, links, and notes are all editable, and you can re-run the Apple Music/YouTube searches. Right-click a row for more actions:
+
+- **Edit** / **Delete**
+- **Repeat Today** — moves the song's date to today, a quick way to feature the same song again
+- **Add to Playlist** — retries the playlist add for a matched song that isn't in the playlist yet (e.g. after fixing the archive playlist setting)
+- **Open in Apple Music** / **Open on YouTube**
+
+Saving a song never depends on the playlist add succeeding — if it fails (no playlist configured, no network, playlist not found), a dismissible warning banner explains why, and you can retry from the row's context menu.
+
+The standup output line is generated from a customizable template — see **Standup Output** under [Music settings](#music). The template supports `{{song_link}}` (YouTube URL if set, else the Apple Music URL, else plain text), `{{artist}}`, `{{title}}`, `{{notes}}`, and `{{playlist_link}}`, plus the standard [text replacement](#text-replacements) tokens like `{{format_date('%A')}}`. Empty tokens and their surrounding ` - ` separators are dropped automatically, so a song with no notes or no playlist link still renders cleanly.
+
 ## Settings
 
 Settings is organized into tabs.
@@ -108,7 +138,7 @@ You can move the database later under **Settings → Database**:
 
 **Settings → Sections** controls which sections appear in generated standups and what they're called:
 
-- Toggle any of **Previous**, **Today**, **Blockers**, **Open Pull Requests**, and **Gratitude/Joy/Others** on or off. Disabled sections are hidden from the preview and excluded from the generated output.
+- Toggle any of **Previous**, **Today**, **Blockers**, **Open Pull Requests**, **Gratitude/Joy/Others**, and **Song of the Day** on or off. Disabled sections are hidden from the preview and excluded from the generated output. (Song of the Day is also skipped automatically on any day with no song logged, regardless of this toggle.)
 - Give any section a **custom header**. Leave it blank to use the default. Headers support text replacements like `{{yesterday}}` and `{{format_date('%A')}}`.
 - **Hide empty sections** — when enabled, any section with no content is omitted entirely from the generated standup instead of showing a `* None` bullet. Off by default.
 
@@ -140,6 +170,13 @@ Standup Buddy can turn today's calendar events into standup entries.
 2. Enable the calendars you want to draw from. Calendars are grouped by account; to add Google, Exchange, or other calendars, add the account in **System Settings → Internet Accounts** and it will appear here automatically.
 3. Back in the main window, click **Import from Calendar** in the toolbar. Pick the events you want and click **Add Events as Entries** — each becomes a Standup entry for today. Events you've declined are skipped.
 
+### Music
+
+**Settings → Music** configures the [Song of the Day](#song-of-the-day) feature. Using it requires an Apple Music subscription.
+
+- **Apple Music** — click **Request Access** to authorize Apple Music. Once authorized, pick your **Archive playlist** from a list of your editable library playlists. Choosing a playlist tries to fetch its public share link automatically (used as `{{playlist_link}}`); if the playlist has never been shared, you'll see a note to share it manually in Music (**Share Playlist → Copy Link**) and paste the link into the field below.
+- **Standup Output** — the **Playlist share URL** (auto-filled when possible, or paste it yourself) and the **Song line template** used to render the generated line. Leave the template blank to use the default shown above.
+
 ## Checking for updates
 
 **Check for Updates…** appears in the application menu, just after **About Standup Buddy**. It compares the running version against the latest published [GitHub release](https://github.com/bratta/StandupBuddy/releases) and tells you whether you're up to date or offers a **View Release** button to open the release page. The check is unauthenticated and requires only network access to the public repository.
@@ -151,6 +188,7 @@ Choose **View → Show API Console Log** to open the **API Console**, which logs
 ## Requirements
 
 - macOS 26 (Tahoe) or later
+- An Apple Music subscription (only needed for the [Song of the Day](#song-of-the-day) feature's catalog search and playlist archiving)
 
 ---
 
@@ -181,7 +219,7 @@ Open `project.yml` and replace the two placeholders:
 | `XXXXXXXXXX` (Team ID) | [Apple Developer → Account → Membership](https://developer.apple.com/account) — the 10-character string next to your name |
 | `Your Provisioning Profile Name` | The name shown in Xcode → Settings → Accounts → Manage Certificates, or in the Apple Developer portal under Profiles |
 
-For local development without a Developer Program membership, leave `DEVELOPMENT_TEAM` blank and set both `CODE_SIGN_IDENTITY` values to `"-"`.
+Debug builds are team-signed (`CODE_SIGN_STYLE: Automatic`, `CODE_SIGN_IDENTITY: "Apple Development"`) rather than ad-hoc, because MusicKit's automatic developer token — needed by the [Song of the Day](#song-of-the-day) feature — only works in a build signed with a real team. A free Apple ID's personal team is enough to build and run; the MusicKit-specific features additionally need a paid Apple Developer Program membership with the MusicKit App ID service enabled (see below).
 
 ### scripts/exportOptions.plist (release builds only)
 
@@ -190,6 +228,16 @@ cp scripts/exportOptions.plist.example scripts/exportOptions.plist
 ```
 
 Open `scripts/exportOptions.plist` and replace the `XXXXXXXXXX` placeholders with your Team ID and fill in your certificate and provisioning profile names. This file is only needed when running `scripts/release.sh`.
+
+### MusicKit (Song of the Day)
+
+The [Song of the Day](#song-of-the-day) feature needs MusicKit enabled on the app's App ID before catalog search or playlist adds will work:
+
+1. In the [Apple Developer portal](https://developer.apple.com/account), enable the **MusicKit** App Service on the `house.gourley.StandupBuddy` App ID.
+2. Regenerate and re-download the provisioning profile if the portal prompts you to.
+3. At runtime, the signed-in user needs an Apple Music subscription and to authorize access in **Settings → Music** (see [Music settings](#music)).
+
+MusicKit's developer token is derived automatically from the app's code signature — there's no API key to configure. `MusicService.swift` (`Sources/Services/MusicService.swift`) is the only file that imports `MusicKit`; playlist listing and adding songs go through the Apple Music REST API (`MusicDataRequest`) rather than `MusicLibraryRequest`/`MusicLibrary.add(_:to:)`, since library-scoped IDs from the local request API aren't accepted by the REST tracks endpoint on macOS.
 
 ## Building
 
@@ -210,7 +258,7 @@ Open `scripts/exportOptions.plist` and replace the `XXXXXXXXXX` placeholders wit
 xcodebuild test -project StandupBuddy.xcodeproj -scheme StandupBuddy -destination 'platform=macOS'
 ```
 
-Or run the test suite directly from Xcode with `⌘U`. Tests live in `Tests/` and cover the generator, text-replacement engine, workday calculation, update checker, database migration backups and safety guards, and supporting helpers.
+Or run the test suite directly from Xcode with `⌘U`. Tests live in `Tests/` and cover the generator, text-replacement engine, workday calculation, update checker, database migration backups and safety guards, Song of the Day line rendering, and supporting helpers. `MusicService` itself is untested (a thin MusicKit/REST wrapper requiring real tokens and entitlements) — its decision logic lives in `SongLineRenderer` and `AppModel`, which are tested.
 
 ### Testing the update checker
 
