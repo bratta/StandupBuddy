@@ -39,7 +39,7 @@ struct SectionsView: View {
         // Convert to GFM first (no-op for GitHub) so bold markers stay adjacent — before the
         // placeholder backtick-wrapping below inserts code spans that would otherwise split them.
         let gfm = model.markdownFlavor.renderableGFM(from: buildMarkdown())
-        guard let regex = try? NSRegularExpression(pattern: #"\{[^}\n]+\}"#) else { return gfm }
+        guard let regex = try? NSRegularExpression(pattern: #"\{\{[^{}\n]+\}\}"#) else { return gfm }
         let ns = gfm as NSString
         return regex.stringByReplacingMatches(
             in: gfm,

@@ -47,7 +47,7 @@ struct TextReplacementEngineTests {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false"])
         var engine = TextReplacementEngine(dbQueue: db)
         engine.dadJokeFetcher = { "stub" }
-        let result = try await engine.process("It's {format_date('%A')} today.", date: monday)
+        let result = try await engine.process("It's {{format_date('%A')}} today.", date: monday)
         #expect(result == "It's Monday today.")
     }
 
@@ -75,7 +75,7 @@ struct TextReplacementEngineTests {
         engine.dadJokeFetcher = { Issue.record("dad_joke should not be called"); return "stub" }
         engine.funFactFetcher = { Issue.record("fun_fact should not be called"); return "stub" }
         engine.affirmationFetcher = { Issue.record("affirmation should not be called"); return "stub" }
-        let input = "See {dad_joke} and {format_date('%A')} and {yesterday} and {fun_fact} and {affirmation} and {emoji_of_day} here"
+        let input = "See {{dad_joke}} and {{format_date('%A')}} and {{yesterday}} and {{fun_fact}} and {{affirmation}} and {{emoji_of_day}} here"
         let result = try await engine.process(input, date: .now)
         #expect(result == input)
     }
@@ -85,7 +85,7 @@ struct TextReplacementEngineTests {
         let db = try makeDB(settings: [Setting.formatDateEnabledKey: "false"])
         var engine = TextReplacementEngine(dbQueue: db)
         engine.dadJokeFetcher = { "Why don't eggs tell jokes? They'd crack up." }
-        let result = try await engine.process("Here is: {dad_joke}!", date: .now)
+        let result = try await engine.process("Here is: {{dad_joke}}!", date: .now)
         #expect(result == "Here is: Why don't eggs tell jokes? They'd crack up.!")
     }
 
@@ -94,7 +94,7 @@ struct TextReplacementEngineTests {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false", Setting.formatDateEnabledKey: "false"])
         let engine = TextReplacementEngine(dbQueue: db)
         // monday's previous workday is Friday May 30
-        let result = try await engine.process("Updates since {yesterday}:", date: monday)
+        let result = try await engine.process("Updates since {{yesterday}}:", date: monday)
         #expect(result == "Updates since Friday:")
     }
 
@@ -102,7 +102,7 @@ struct TextReplacementEngineTests {
     func yesterdayCustomFormat() async throws {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false", Setting.formatDateEnabledKey: "false"])
         let engine = TextReplacementEngine(dbQueue: db)
-        let result = try await engine.process("Since {yesterday('%Y-%m-%d')}.", date: monday)
+        let result = try await engine.process("Since {{yesterday('%Y-%m-%d')}}.", date: monday)
         #expect(result == "Since 2025-05-30.")
     }
 
@@ -111,7 +111,7 @@ struct TextReplacementEngineTests {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false", Setting.formatDateEnabledKey: "false"])
         var engine = TextReplacementEngine(dbQueue: db)
         engine.funFactFetcher = { "Honey never spoils." }
-        let result = try await engine.process("Did you know? {fun_fact}", date: .now)
+        let result = try await engine.process("Did you know? {{fun_fact}}", date: .now)
         #expect(result == "Did you know? Honey never spoils.")
     }
 
@@ -120,7 +120,7 @@ struct TextReplacementEngineTests {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false", Setting.formatDateEnabledKey: "false"])
         var engine = TextReplacementEngine(dbQueue: db)
         engine.affirmationFetcher = { "You are doing great." }
-        let result = try await engine.process("{affirmation}", date: .now)
+        let result = try await engine.process("{{affirmation}}", date: .now)
         #expect(result == "You are doing great.")
     }
 
@@ -129,7 +129,7 @@ struct TextReplacementEngineTests {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false", Setting.formatDateEnabledKey: "false"])
         let engine = TextReplacementEngine(dbQueue: db)
         // monday = 2025-06-02, day 153; (153-1) % 30 = 2 → "💪"
-        let result = try await engine.process("{emoji_of_day} standup", date: monday)
+        let result = try await engine.process("{{emoji_of_day}} standup", date: monday)
         #expect(result == "💪 standup")
     }
 
@@ -137,7 +137,7 @@ struct TextReplacementEngineTests {
     func entryDateDefault() async throws {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false", Setting.formatDateEnabledKey: "false"])
         let engine = TextReplacementEngine(dbQueue: db)
-        let result = try await engine.process("Logged on {entry_date}.", date: .now, entryDate: monday)
+        let result = try await engine.process("Logged on {{entry_date}}.", date: .now, entryDate: monday)
         #expect(result == "Logged on 2025-06-02.")
     }
 
@@ -145,7 +145,7 @@ struct TextReplacementEngineTests {
     func entryDateCustomFormat() async throws {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false", Setting.formatDateEnabledKey: "false"])
         let engine = TextReplacementEngine(dbQueue: db)
-        let result = try await engine.process("Logged on {entry_date('%A')}.", date: .now, entryDate: monday)
+        let result = try await engine.process("Logged on {{entry_date('%A')}}.", date: .now, entryDate: monday)
         #expect(result == "Logged on Monday.")
     }
 
@@ -153,7 +153,7 @@ struct TextReplacementEngineTests {
     func entryDateNoContext() async throws {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false", Setting.formatDateEnabledKey: "false"])
         let engine = TextReplacementEngine(dbQueue: db)
-        let result = try await engine.process("Header {entry_date} end", date: monday, entryDate: nil)
+        let result = try await engine.process("Header {{entry_date}} end", date: monday, entryDate: nil)
         #expect(result == "Header  end")
     }
 
@@ -161,7 +161,17 @@ struct TextReplacementEngineTests {
     func dateTokenDefaultsUnchanged() async throws {
         let db = try makeDB(settings: [Setting.dadJokeEnabledKey: "false"])
         let engine = TextReplacementEngine(dbQueue: db)
-        let result = try await engine.process("{today} after {previous}", date: monday)
+        let result = try await engine.process("{{today}} after {{previous}}", date: monday)
         #expect(result == "Monday after Friday")
+    }
+
+    @Test("single-brace text is left untouched (only double braces are tokens)")
+    func singleBracesPassThrough() async throws {
+        let db = try makeDB()
+        var engine = TextReplacementEngine(dbQueue: db)
+        engine.dadJokeFetcher = { Issue.record("dad_joke should not be called"); return "stub" }
+        let input = "code snippet: func f() { let x = {yesterday}; return x }"
+        let result = try await engine.process(input, date: monday)
+        #expect(result == input)
     }
 }

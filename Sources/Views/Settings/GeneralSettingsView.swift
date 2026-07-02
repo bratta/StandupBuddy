@@ -29,7 +29,7 @@ struct GeneralSettingsView: View {
                     set: { v in Task { await model.setSetting(key: Setting.dadJokeEnabledKey, value: v) } }
                 )) {
                     VStack(alignment: .leading) {
-                        Text("{dad_joke}")
+                        Text("{{dad_joke}}")
                             .font(.body.monospaced())
                         Text("Replaced with a random dad joke from icanhazdadjoke.com")
                             .font(.caption)
@@ -42,12 +42,12 @@ struct GeneralSettingsView: View {
                     set: { v in Task { await model.setSetting(key: Setting.formatDateEnabledKey, value: v) } }
                 )) {
                     VStack(alignment: .leading) {
-                        Text("{today} or {format_date}")
+                        Text("{{today}} or {{format_date}}")
                             .font(.body.monospaced())
                         Text("Replaced with the current workday name (e.g. Friday).")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("Accepts an optional strftime format: {today('%Y-%m-%d')}.")
+                        Text("Accepts an optional strftime format: {{today('%Y-%m-%d')}}.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -58,12 +58,12 @@ struct GeneralSettingsView: View {
                     set: { v in Task { await model.setSetting(key: Setting.yesterdayEnabledKey, value: v) } }
                 )) {
                     VStack(alignment: .leading) {
-                        Text("{previous} or {yesterday}")
+                        Text("{{previous}} or {{yesterday}}")
                             .font(.body.monospaced())
                         Text("Replaced with the previous workday name (e.g. Friday).")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("Accepts an optional strftime format: {previous('%Y-%m-%d')}.")
+                        Text("Accepts an optional strftime format: {{previous('%Y-%m-%d')}}.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -74,7 +74,7 @@ struct GeneralSettingsView: View {
                     set: { v in Task { await model.setSetting(key: Setting.funFactEnabledKey, value: v) } }
                 )) {
                     VStack(alignment: .leading) {
-                        Text("{fun_fact}")
+                        Text("{{fun_fact}}")
                             .font(.body.monospaced())
                         Text("Replaced with a random fun fact from uselessfacts.jsph.pl")
                             .font(.caption)
@@ -87,7 +87,7 @@ struct GeneralSettingsView: View {
                     set: { v in Task { await model.setSetting(key: Setting.affirmationEnabledKey, value: v) } }
                 )) {
                     VStack(alignment: .leading) {
-                        Text("{affirmation}")
+                        Text("{{affirmation}}")
                             .font(.body.monospaced())
                         Text("Replaced with a random positive affirmation from affirmations.dev")
                             .font(.caption)
@@ -100,7 +100,7 @@ struct GeneralSettingsView: View {
                     set: { v in Task { await model.setSetting(key: Setting.emojiOfDayEnabledKey, value: v) } }
                 )) {
                     VStack(alignment: .leading) {
-                        Text("{emoji_of_day}")
+                        Text("{{emoji_of_day}}")
                             .font(.body.monospaced())
                         Text("Replaced with a consistent emoji for today's date — changes each day, the same for everyone.")
                             .font(.caption)
@@ -113,12 +113,12 @@ struct GeneralSettingsView: View {
                     set: { v in Task { await model.setSetting(key: Setting.entryDateEnabledKey, value: v) } }
                 )) {
                     VStack(alignment: .leading) {
-                        Text("{entry_date}")
+                        Text("{{entry_date}}")
                             .font(.body.monospaced())
                         Text("Replaced with the entry's own date (e.g. 2025-06-02).")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("Accepts an optional strftime format: {entry_date('%A')}.")
+                        Text("Accepts an optional strftime format: {{entry_date('%A')}}.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

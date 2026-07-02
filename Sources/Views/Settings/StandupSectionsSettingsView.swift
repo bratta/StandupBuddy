@@ -67,7 +67,7 @@ struct StandupSectionsSettingsView: View {
             } header: {
                 Text("Standup Sections")
             } footer: {
-                Text("Disabled sections are hidden from the preview and excluded from generated standups. Leave the custom header blank to use the default. Text replacements like {yesterday} and {format_date('%A')} are supported.")
+                Text("Disabled sections are hidden from the preview and excluded from generated standups. Leave the custom header blank to use the default. Text replacements like {{yesterday}} and {{format_date('%A')}} are supported.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -293,14 +293,14 @@ struct MarkdownTextEditorView: View {
     private var replacementsMenu: some View {
         Menu {
             Section("Built-in Replacements") {
-                Button("{dad_joke}") { bridge.insertAtCursor("{dad_joke}") }
-                Button("{yesterday}") { bridge.insertAtCursor("{yesterday}") }
-                Button("{fun_fact}") { bridge.insertAtCursor("{fun_fact}") }
-                Button("{affirmation}") { bridge.insertAtCursor("{affirmation}") }
-                Button("{emoji_of_day}") { bridge.insertAtCursor("{emoji_of_day}") }
-                Button("{today}") { bridge.insertAtCursor("{today}") }
-                Button("{previous}") { bridge.insertAtCursor("{previous}") }
-                Button("{entry_date}") { bridge.insertAtCursor("{entry_date}") }
+                Button("{{dad_joke}}") { bridge.insertAtCursor("{{dad_joke}}") }
+                Button("{{yesterday}}") { bridge.insertAtCursor("{{yesterday}}") }
+                Button("{{fun_fact}}") { bridge.insertAtCursor("{{fun_fact}}") }
+                Button("{{affirmation}}") { bridge.insertAtCursor("{{affirmation}}") }
+                Button("{{emoji_of_day}}") { bridge.insertAtCursor("{{emoji_of_day}}") }
+                Button("{{today}}") { bridge.insertAtCursor("{{today}}") }
+                Button("{{previous}}") { bridge.insertAtCursor("{{previous}}") }
+                Button("{{entry_date}}") { bridge.insertAtCursor("{{entry_date}}") }
             }
             if !model.customReplacements.isEmpty {
                 Divider()
