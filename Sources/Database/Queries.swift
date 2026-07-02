@@ -42,6 +42,7 @@ struct Queries {
         return StandupItem
             .filter(StandupItem.Columns.category == category.rawValue)
             .filter(StandupItem.Columns.date >= start && StandupItem.Columns.date < end)
+            .filter(StandupItem.Columns.completed == false)
             .order(StandupItem.Columns.date.asc, StandupItem.Columns.createdAt.asc)
     }
 
@@ -56,6 +57,7 @@ struct Queries {
         return try StandupItem
             .filter(StandupItem.Columns.category == category.rawValue)
             .filter(StandupItem.Columns.date >= start && StandupItem.Columns.date < end)
+            .filter(StandupItem.Columns.completed == false)
             .fetchCount(db) > 0
     }
 
