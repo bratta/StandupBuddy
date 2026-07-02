@@ -20,7 +20,9 @@
       "Bash(sips -z 128 128 /Users/tim/src/StandupBuddy/standup-buddy-goose.jpg --out /Users/tim/src/StandupBuddy/Sources/Assets.xcassets/AppIcon.appiconset/icon_128x128.png)",
       "Bash(sips -z 1024 1024 /Users/tim/src/StandupBuddy/standup-buddy-goose.jpg --out /Users/tim/src/StandupBuddy/Sources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png)",
       "Bash(xcodebuild -scheme StandupBuddy -destination 'platform=macOS' -configuration Debug build)",
-      "Bash(xcodebuild -scheme StandupBuddy -destination \"platform=macOS\" build)"
+      "Bash(xcodebuild -scheme StandupBuddy -destination \"platform=macOS\" build)",
+      "Bash(xcodebuild -project StandupBuddy.xcodeproj -scheme StandupBuddy -configuration Debug -derivedDataPath build/DerivedData build)",
+      "Bash(xcodebuild -project StandupBuddy.xcodeproj -scheme StandupBuddy -configuration Debug test 2>&1 | tail -40)"
     ]
   }
 }
