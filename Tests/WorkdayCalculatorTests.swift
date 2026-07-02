@@ -60,4 +60,17 @@ struct WorkdayCalculatorTests {
         let result = try calc.previousWorkday(from: monday(0))
         #expect(result == nil)
     }
+
+    @Test("skips days whose entries are all completed")
+    func skipsCompletedOnlyDays() throws {
+        let friday = monday(-3)  // 2025-05-30, all entries completed
+        let tuesday = monday(-6)  // previous week Tuesday, has open entry
+        let completedItem = StandupItem(date: friday, details: "done", category: .standup, completed: true)
+        let openItem = StandupItem(date: tuesday, details: "still open", category: .standup)
+        let db = try makeDB(items: [completedItem, openItem])
+        let calc = WorkdayCalculator(dbQueue: db)
+        let result = try calc.previousWorkday(from: monday(0))
+        #expect(result != nil)
+        #expect(Calendar.current.isDate(result!, inSameDayAs: tuesday))
+    }
 }
