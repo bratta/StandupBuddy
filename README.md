@@ -43,7 +43,7 @@ When you generate a standup (`⌘⇧G`), the app produces a Markdown-formatted m
 * None
 
 *Open Pull Requests:*
-* My Repo: [Fix login flow](https://github.com/...)
+* My Repo: [Fix login flow](https://github.com/...) (assigned to octocat) ✅
 
 *Gratitude/Joy/Others:*
 * Great team retro today

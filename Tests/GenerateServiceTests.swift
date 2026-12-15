@@ -155,7 +155,54 @@ struct GenerateServiceTests {
         svc.prFetcher = { _ in [PullRequest(title: "Fix the thing", url: "https://github.com/org/repo/pull/1", displayName: "My Repo")] }
         let output = try await svc.generate(today: Self.monday)
         // Both flavors emit CommonMark links (the Slack composer renders these, not <url|text>)
-        #expect(output.contains("* My Repo: [Fix the thing](https://github.com/org/repo/pull/1)"))
+        #expect(output.contains("* My Repo: [Fix the thing](https://github.com/org/repo/pull/1) (not assigned)"))
+    }
+
+    @Test("pull requests show their assignees")
+    func pullRequestAssignees() async throws {
+        let db = try makeDB()
+        try await db.write { d in
+            var repo = RepositoryConfig(owner: "org", name: "repo", displayName: "My Repo", sortOrder: 0)
+            try repo.insert(d)
+        }
+        var svc = GenerateService(dbQueue: db)
+        svc.prFetcher = { _ in [
+            PullRequest(title: "One", url: "https://github.com/org/repo/pull/1", displayName: "My Repo", assignees: ["alice"]),
+            PullRequest(title: "Two", url: "https://github.com/org/repo/pull/2", displayName: "My Repo", assignees: ["alice", "bob"])
+        ] }
+        let output = try await svc.generate(today: Self.monday)
+        #expect(output.contains("* My Repo: [One](https://github.com/org/repo/pull/1) (assigned to alice)"))
+        #expect(output.contains("* My Repo: [Two](https://github.com/org/repo/pull/2) (assigned to alice, bob)"))
+    }
+
+    @Test("pull requests end with a review emoji when approved or changes requested")
+    func pullRequestReviewEmoji() async throws {
+        let db = try makeDB()
+        try await db.write { d in
+            var repo = RepositoryConfig(owner: "org", name: "repo", displayName: "My Repo", sortOrder: 0)
+            try repo.insert(d)
+        }
+        var svc = GenerateService(dbQueue: db)
+        svc.prFetcher = { _ in [
+            PullRequest(title: "One", url: "https://github.com/org/repo/pull/1", displayName: "My Repo", reviewState: .approved),
+            PullRequest(title: "Two", url: "https://github.com/org/repo/pull/2", displayName: "My Repo", assignees: ["bob"], reviewState: .changesRequested),
+            PullRequest(title: "Three", url: "https://github.com/org/repo/pull/3", displayName: "My Repo")
+        ] }
+        let output = try await svc.generate(today: Self.monday)
+        #expect(output.contains("* My Repo: [One](https://github.com/org/repo/pull/1) (not assigned) ✅\n"))
+        #expect(output.contains("* My Repo: [Two](https://github.com/org/repo/pull/2) (assigned to bob) ❌\n"))
+        #expect(output.contains("* My Repo: [Three](https://github.com/org/repo/pull/3) (not assigned)\n"))
+    }
+
+    @Test("review state uses each reviewer's latest decisive review")
+    func reviewStateReduction() {
+        typealias R = (login: String, state: String)
+        #expect(GitHubService.reviewState(fromReviews: []) == .none)
+        #expect(GitHubService.reviewState(fromReviews: [("a", "COMMENTED")] as [R]) == .none)
+        #expect(GitHubService.reviewState(fromReviews: [("a", "APPROVED"), ("a", "COMMENTED")] as [R]) == .approved)
+        #expect(GitHubService.reviewState(fromReviews: [("a", "CHANGES_REQUESTED"), ("a", "APPROVED")] as [R]) == .approved)
+        #expect(GitHubService.reviewState(fromReviews: [("a", "APPROVED"), ("b", "CHANGES_REQUESTED")] as [R]) == .changesRequested)
+        #expect(GitHubService.reviewState(fromReviews: [("b", "CHANGES_REQUESTED"), ("b", "DISMISSED"), ("a", "APPROVED")] as [R]) == .approved)
     }
 
     @Test("GitHub flavor uses double-asterisk headers and markdown links")
@@ -170,7 +217,7 @@ struct GenerateServiceTests {
         let output = try await svc.generate(today: Self.monday)
         #expect(output.contains("**Previous:**\n* None"))
         #expect(output.contains("**Open Pull Requests:**"))
-        #expect(output.contains("* My Repo: [Fix the thing](https://github.com/org/repo/pull/1)"))
+        #expect(output.contains("* My Repo: [Fix the thing](https://github.com/org/repo/pull/1) (not assigned)"))
     }
 
     @Test("song of the day section renders after gratitude for today's song")

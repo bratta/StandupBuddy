@@ -139,7 +139,7 @@ struct GenerateService {
                 lines.append("* None")
             } else {
                 for pr in prs {
-                    lines.append("* \(pr.displayName): \(flavor.link(text: pr.title, url: pr.url))")
+                    lines.append("* \(pr.displayName): \(flavor.link(text: pr.title, url: pr.url)) (\(pr.assignmentText))\(pr.reviewEmoji.map { " \($0)" } ?? "")")
                 }
             }
         }
