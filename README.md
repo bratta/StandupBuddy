@@ -71,17 +71,100 @@ Entry text can include special tokens that are expanded at generate time:
 
 | Token | Expands to |
 |---|---|
-| `{{dad_joke}}` | A random dad joke from [icanhazdadjoke.com](https://icanhazdadjoke.com). |
 | `{{today}}` | The current workday name (e.g. `Friday`). Accepts an optional strftime format: `{{today('%A')}}`. |
 | `{{format_date}}` | A synonym for `{{today}}`. |
 | `{{previous}}` | The previous workday name (e.g. `Friday`). Accepts an optional strftime format: `{{previous('%Y-%m-%d')}}`. |
 | `{{yesterday}}` | A synonym for `{{previous}}`. |
-| `{{fun_fact}}` | A random fun fact from [uselessfacts.jsph.pl](https://uselessfacts.jsph.pl). |
-| `{{affirmation}}` | A random positive affirmation from [affirmations.dev](https://www.affirmations.dev). |
 | `{{emoji_of_day}}` | A consistent emoji for today's date — changes each day, the same for everyone. |
 | `{{entry_date}}` | The date of the entry the token appears in (e.g. `2025-06-02`). Accepts an optional strftime format: `{{entry_date('%A')}}`. |
 
-Tokens use double curly braces (mustache/handlebars-style) so a single brace inside a pasted code snippet doesn't get mistaken for a replacement. Each built-in token can be toggled on or off, and custom regex-based replacements can be configured — see [Settings](#settings) below.
+These tokens come from [plugins](#plugins) that ship with the app. Each one calls an external API:
+
+| Token | Expands to |
+|---|---|
+| `{{dad_joke}}` | A random dad joke from [icanhazdadjoke.com](https://icanhazdadjoke.com). |
+| `{{fun_fact}}` | A random fun fact from [uselessfacts.jsph.pl](https://uselessfacts.jsph.pl). |
+| `{{affirmation}}` | A random positive affirmation from [affirmations.dev](https://www.affirmations.dev). |
+
+Tokens use double curly braces (mustache/handlebars-style) so a single brace inside a pasted code snippet doesn't get mistaken for a replacement. Each built-in token and each plugin can be toggled on or off, and custom regex-based replacements can be configured. See [Settings](#settings) below.
+
+Replacements run in this order: the built-in date and emoji tokens, then plugins, then your custom regex rules. Text a plugin returns is never scanned again for tokens, so an API can't inject `{{today}}` or another plugin's tag. Your custom regex rules do still apply to it.
+
+## Plugins
+
+Plugins are API-driven text replacements defined in JSON files, so you can add your own or fix an existing one without a new app version. They live in a `plugins` folder inside your [data folder](#database), next to `standupbuddy.sqlite`, so they sync with your database.
+
+The first time Standup Buddy opens a data folder, it copies in the three default plugins: `dad_joke.json`, `fun_fact.json` and `affirmation.json`. After that the files are yours to edit. If you delete a default plugin it stays deleted, and **Restore Defaults…** in [Settings → Plugins](#plugins-1) puts the shipped versions back.
+
+A plugin that fails never breaks your standup. A network error, a bad status code or an unexpected response is replaced with the plugin's `fallback` text (empty by default), and the error appears in the [API Console](#api-console). Each occurrence of a tag makes its own request, so two `{{dad_joke}}` tokens give two different jokes.
+
+### Writing a plugin
+
+Use **Settings → Plugins → New Plugin…** to create a starter file, or write one by hand. The file name must be the plugin's tag, e.g. `cat_fact.json` for `{{cat_fact}}`:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "cat_fact",
+  "tag": "cat_fact",
+  "name": "Cat Fact",
+  "description": "A random cat fact from catfact.ninja",
+  "enabledByDefault": true,
+  "request": {
+    "url": "https://catfact.ninja/fact",
+    "query": { "max_length": "140" },
+    "headers": { "Accept": "application/json" },
+    "timeoutSeconds": 10
+  },
+  "response": {
+    "format": "json",
+    "template": "🐱 ${fact}"
+  },
+  "output": { "flatten": true, "maxLength": 500, "fallback": "" }
+}
+```
+
+| Key | Required | Meaning |
+|---|---|---|
+| `schemaVersion` | yes | Always `1` for now. |
+| `id`, `tag` | yes | The token name, the same in both. 2–40 characters: lowercase letters, digits and `_`, starting with a letter. Must match the file name. |
+| `name` | yes | Shown in Settings and the API Console. |
+| `description` | no | Shown in Settings. |
+| `enabledByDefault` | no | Whether the plugin starts out on (default `true`). After that, the toggle in Settings decides. |
+| `request.url` | yes | An `https` URL. Plugins only make `GET` requests. |
+| `request.query` | no | Extra query parameters, added to the URL. |
+| `request.headers` | no | Request headers. `Host`, `Content-Length` and `User-Agent` can't be set. Standup Buddy always sends its own `User-Agent`. |
+| `request.timeoutSeconds` | no | 1–15 seconds (default `10`). |
+| `response.format` | yes | `json` or `text`. |
+| `response.template` | yes | The text to insert, with `${…}` placeholders (see below). |
+| `output.flatten` | no | Join multi-line text into one line for Slack (default `true`). |
+| `output.maxLength` | no | Longer text is cut off with `…`, 1–2000 characters (default `500`). |
+| `output.fallback` | no | Text to insert when the plugin fails (default empty). |
+| `secrets` | no | API keys the plugin needs (see below). |
+
+**Template placeholders.** For a `json` response, `${path}` reads a value by dot path, and array items are reached by index: `${data.items.0.text}`. One template can combine several fields, e.g. `${setup} … ${punchline}`. For a `text` response, `${body}` is the whole response. A path must lead to text, a number, `true`/`false` or `null`, not to an object or array.
+
+**API keys.** Declare each secret and reference it as `${secret.name}` in a header or query value:
+
+```json
+"request": {
+  "url": "https://api.example.com/quote",
+  "headers": { "X-Api-Key": "${secret.apiKey}" }
+},
+"secrets": [
+  { "name": "apiKey", "label": "API Key", "help": "Get a free key at example.com/keys" }
+]
+```
+
+Enter the value with **Set API Key…** in Settings → Plugins. It's stored in your Mac's Keychain, never in the JSON file, and it's hidden in the API Console log. A plugin is marked **Needs setup** and skipped until every secret has a value. Secrets can't appear in the URL itself or in the output template.
+
+**Validation.** Standup Buddy checks every plugin when it loads, and a plugin with an error can't be turned on. Errors include:
+
+- invalid JSON, missing required keys, or a file larger than 32 KB
+- a non-`https` URL, or a tag that is reserved by a built-in token (`today`, `format_date`, `yesterday`, `previous`, `emoji_of_day`, `entry_date`, or a Song of the Day token) or used by another plugin
+- out-of-range limits, malformed placeholders, or placeholders that don't match the response format
+
+Unknown keys only produce a warning. When the plugin runs, responses larger than 64 KB are rejected, and redirects must stay on `https`. A plugin that sends secrets may also only redirect to its own host. Plugins share no cookies.
 
 ## Song of the Day
 
@@ -119,7 +202,7 @@ Settings is organized into tabs.
 ### General
 
 - **Markdown Engine** — choose the [Markdown flavor](#markdown-flavor).
-- **Built-in Text Replacements** — toggle each token from the table above. Tokens that hit an external API (`{{dad_joke}}`, `{{fun_fact}}`, `{{affirmation}}`) can be disabled if you'd rather not make network calls; the date and emoji tokens require no network access.
+- **Built-in Text Replacements** — toggle each date and emoji token from the table above. None of them need network access. API-driven tokens are [plugins](#plugins) and are toggled under [Plugins](#plugins-1).
 
 ### Database
 
@@ -152,6 +235,21 @@ You can move the database later under **Settings → Database**:
 
 Custom replacements also appear in the output editor's **Insert Replacement** menu.
 
+### Plugins
+
+**Settings → Plugins** lists every file in the plugins folder. Each row shows the plugin's `{{tag}}`, its name, description and host, and a status: **OK**, **Warning**, **Error**, **Needs setup** (an API key is missing) or **Not downloaded** (iCloud hasn't fetched the file yet).
+
+- Use the toggle to turn a plugin on or off. Plugins with errors or missing keys can't be turned on. Turning one off means its tag is left in your text as-is.
+- **Show Issues** lists validation errors and warnings.
+- **Test** runs the plugin once and shows the result or the error.
+- **Set API Key…** appears for plugins that declare secrets.
+- **Show File** reveals the plugin's JSON file in Finder.
+- **Reveal in Finder** opens the plugins folder, and **Reload** re-reads it after you edit a file. Plugins are also re-read every time you generate a standup.
+- **New Plugin…** asks for a tag, writes a starter file and shows it in Finder. New plugins start out off.
+- **Restore Defaults…** overwrites the three default plugin files with the shipped versions. Other plugins aren't touched.
+
+Turned-on plugins appear in the output editor's **Insert Replacement** menu.
+
 ### GitHub
 
 To include your open pull requests in generated standups:
@@ -183,7 +281,7 @@ Standup Buddy can turn today's calendar events into standup entries.
 
 ## API Console
 
-Choose **View → Show API Console Log** to open the **API Console**, which logs all outbound requests (dad jokes, fun facts, affirmations, GitHub, and update checks) and their responses. It's handy for debugging a GitHub token or network issue.
+Choose **View → Show API Console Log** to open the **API Console**, which logs all outbound requests (plugins, GitHub, and update checks) and their responses. It's handy for debugging a GitHub token, a plugin, or a network issue. Plugin API keys are hidden in the log.
 
 ## Requirements
 
@@ -252,13 +350,15 @@ MusicKit's developer token is derived automatically from the app's code signatur
    ```
 4. Build and run with `⌘R`.
 
+The default plugins ship as JSON in `Resources/Plugins/`, which `project.yml` copies into the app bundle as a `Plugins` folder. To add a new default plugin, drop a valid file there: existing users get it once, on their next launch, because already-copied ids are tracked in the `pluginsSeededIDs` setting. The plugin code lives in `Sources/Plugins/`.
+
 ## Running tests
 
 ```
 xcodebuild test -project StandupBuddy.xcodeproj -scheme StandupBuddy -destination 'platform=macOS'
 ```
 
-Or run the test suite directly from Xcode with `⌘U`. Tests live in `Tests/` and cover the generator, text-replacement engine, workday calculation, update checker, database migration backups and safety guards, Song of the Day line rendering, and supporting helpers. `MusicService` itself is untested (a thin MusicKit/REST wrapper requiring real tokens and entitlements) — its decision logic lives in `SongLineRenderer` and `AppModel`, which are tested.
+Or run the test suite directly from Xcode with `⌘U`. Tests live in `Tests/` and cover the generator, text-replacement engine, plugin validation, running, seeding and migration, workday calculation, update checker, database migration backups and safety guards, Song of the Day line rendering, and supporting helpers. `MusicService` itself is untested (a thin MusicKit/REST wrapper requiring real tokens and entitlements) — its decision logic lives in `SongLineRenderer` and `AppModel`, which are tested.
 
 ### Testing the update checker
 

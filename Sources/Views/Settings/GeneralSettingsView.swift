@@ -23,19 +23,7 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            Section("Built-in Text Replacements") {
-                Toggle(isOn: Binding(
-                    get: { model.dadJokeEnabled },
-                    set: { v in Task { await model.setSetting(key: Setting.dadJokeEnabledKey, value: v) } }
-                )) {
-                    VStack(alignment: .leading) {
-                        Text("{{dad_joke}}")
-                            .font(.body.monospaced())
-                        Text("Replaced with a random dad joke from icanhazdadjoke.com")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+            Section {
 
                 Toggle(isOn: Binding(
                     get: { model.formatDateEnabled },
@@ -69,31 +57,7 @@ struct GeneralSettingsView: View {
                     }
                 }
 
-                Toggle(isOn: Binding(
-                    get: { model.funFactEnabled },
-                    set: { v in Task { await model.setSetting(key: Setting.funFactEnabledKey, value: v) } }
-                )) {
-                    VStack(alignment: .leading) {
-                        Text("{{fun_fact}}")
-                            .font(.body.monospaced())
-                        Text("Replaced with a random fun fact from uselessfacts.jsph.pl")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
 
-                Toggle(isOn: Binding(
-                    get: { model.affirmationEnabled },
-                    set: { v in Task { await model.setSetting(key: Setting.affirmationEnabledKey, value: v) } }
-                )) {
-                    VStack(alignment: .leading) {
-                        Text("{{affirmation}}")
-                            .font(.body.monospaced())
-                        Text("Replaced with a random positive affirmation from affirmations.dev")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
 
                 Toggle(isOn: Binding(
                     get: { model.emojiOfDayEnabled },
@@ -123,6 +87,12 @@ struct GeneralSettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+            } header: {
+                Text("Built-in Text Replacements")
+            } footer: {
+                Text("API-driven replacements like {{dad_joke}}, {{fun_fact}} and {{affirmation}} are plugins now. Manage them in the Plugins tab.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

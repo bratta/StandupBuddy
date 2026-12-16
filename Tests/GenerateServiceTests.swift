@@ -72,7 +72,6 @@ struct GenerateServiceTests {
                 t.primaryKey("id", .text)
                 t.column("value", .text).notNull()
             }
-            try d.execute(sql: "INSERT INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.dadJokeEnabledKey, "false"])
             try d.execute(sql: "INSERT INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.formatDateEnabledKey, "false"])
             if let markdownFormat {
                 try d.execute(sql: "INSERT INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.markdownFormatKey, markdownFormat.rawValue])

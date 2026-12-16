@@ -5,18 +5,29 @@ enum KeychainService {
     private static let service = "house.gourley.StandupBuddy"
     private static let accountKey = "GitHubPAT"
 
+    // MARK: - GitHub PAT
+
     static func savePAT(_ token: String) throws {
-        let data = Data(token.utf8)
-        let query: [CFString: Any] = [
-            kSecClass: kSecClassGenericPassword,
-            kSecAttrService: service,
-            kSecAttrAccount: accountKey
-        ]
-        SecItemDelete(query as CFDictionary)
+        try save(token, account: accountKey)
+    }
+
+    static func loadPAT() throws -> String? {
+        try load(account: accountKey)
+    }
+
+    static func deletePAT() {
+        delete(account: accountKey)
+    }
+
+    // MARK: - Generic accounts
+
+    static func save(_ value: String, account: String) throws {
+        let data = Data(value.utf8)
+        delete(account: account)
         let attributes: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
-            kSecAttrAccount: accountKey,
+            kSecAttrAccount: account,
             kSecValueData: data
         ]
         let status = SecItemAdd(attributes as CFDictionary, nil)
@@ -25,11 +36,11 @@ enum KeychainService {
         }
     }
 
-    static func loadPAT() throws -> String? {
+    static func load(account: String) throws -> String? {
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
-            kSecAttrAccount: accountKey,
+            kSecAttrAccount: account,
             kSecReturnData: true,
             kSecMatchLimit: kSecMatchLimitOne
         ]
@@ -42,11 +53,11 @@ enum KeychainService {
         return String(data: data, encoding: .utf8)
     }
 
-    static func deletePAT() {
+    static func delete(account: String) {
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
-            kSecAttrAccount: accountKey
+            kSecAttrAccount: account
         ]
         SecItemDelete(query as CFDictionary)
     }
