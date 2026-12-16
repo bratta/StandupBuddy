@@ -254,7 +254,8 @@ struct GeneratePreviewSheet: View {
             isLoading = false
             return
         }
-        let svc = GenerateService(dbQueue: dbQueue)
+        await model.reloadPlugins()
+        let svc = GenerateService(dbQueue: dbQueue, plugins: model.pluginStore.resolvablePlugins())
         do {
             output = try await svc.generate()
         } catch {

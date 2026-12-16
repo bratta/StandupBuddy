@@ -136,7 +136,7 @@ final class AppDatabase: Sendable {
                 t.column("value", .text).notNull().defaults(to: "")
             }
             // Seed defaults
-            try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.dadJokeEnabledKey, "true"])
+            try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: ["dadJokeEnabled", "true"])
             try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.formatDateEnabledKey, "true"])
         }
 
@@ -147,8 +147,8 @@ final class AppDatabase: Sendable {
 
         migrator.registerMigration("v3_new_builtin_replacements") { db in
             try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.yesterdayEnabledKey, "true"])
-            try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.funFactEnabledKey, "true"])
-            try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.affirmationEnabledKey, "true"])
+            try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: ["funFactEnabled", "true"])
+            try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: ["affirmationEnabled", "true"])
             try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [Setting.emojiOfDayEnabledKey, "true"])
         }
 
@@ -208,6 +208,23 @@ final class AppDatabase: Sendable {
             ]
             for key in emptyKeys {
                 try db.execute(sql: "INSERT OR IGNORE INTO setting (id, value) VALUES (?, ?)", arguments: [key, ""])
+            }
+        }
+
+        // The dad joke, fun fact and affirmation tokens became JSON plugins. Carry each
+        // old toggle over to the plugin's enabled key, then drop the old key.
+        migrator.registerMigration("v8_plugins") { db in
+            let moves = [
+                ("dadJokeEnabled", "dad_joke"),
+                ("funFactEnabled", "fun_fact"),
+                ("affirmationEnabled", "affirmation"),
+            ]
+            for (oldKey, pluginID) in moves {
+                try db.execute(
+                    sql: "INSERT OR IGNORE INTO setting (id, value) SELECT ?, value FROM setting WHERE id = ?",
+                    arguments: [PluginStore.enabledKey(pluginID), oldKey]
+                )
+                try db.execute(sql: "DELETE FROM setting WHERE id = ?", arguments: [oldKey])
             }
         }
 

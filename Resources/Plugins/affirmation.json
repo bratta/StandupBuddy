@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "affirmation",
+  "tag": "affirmation",
+  "name": "Affirmation",
+  "description": "A random positive affirmation from affirmations.dev",
+  "enabledByDefault": true,
+  "request": {
+    "url": "https://www.affirmations.dev/",
+    "headers": { "Accept": "application/json" },
+    "timeoutSeconds": 10
+  },
+  "response": {
+    "format": "json",
+    "template": "${affirmation}"
+  },
+  "output": { "flatten": true, "maxLength": 500, "fallback": "" }
+}

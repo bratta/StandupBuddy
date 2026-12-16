@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "dad_joke",
+  "tag": "dad_joke",
+  "name": "Dad Joke",
+  "description": "A random dad joke from icanhazdadjoke.com",
+  "enabledByDefault": true,
+  "request": {
+    "url": "https://icanhazdadjoke.com/",
+    "headers": { "Accept": "application/json" },
+    "timeoutSeconds": 10
+  },
+  "response": {
+    "format": "json",
+    "template": "${joke}"
+  },
+  "output": { "flatten": true, "maxLength": 500, "fallback": "" }
+}

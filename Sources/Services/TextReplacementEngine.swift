@@ -1,26 +1,28 @@
 import Foundation
 import GRDB
 
+/// An active plugin as the engine sees it: a tag and a resolver that never throws
+/// (it returns the plugin's fallback text on failure).
+struct ResolvablePlugin: Sendable {
+    let tag: String
+    let resolve: @Sendable () async -> String
+}
+
 struct TextReplacementEngine {
     private let dbQueue: DatabaseQueue
 
-    // Injected for testability
-    var dadJokeFetcher: @Sendable () async throws -> String = { try await DadJokeService.fetch() }
-    var funFactFetcher: @Sendable () async throws -> String = { try await FunFactService.fetch() }
-    var affirmationFetcher: @Sendable () async throws -> String = { try await AffirmationService.fetch() }
+    /// Active API plugins, injected by GenerateService from the PluginStore.
+    var plugins: [ResolvablePlugin] = []
 
     init(dbQueue: DatabaseQueue) {
         self.dbQueue = dbQueue
     }
 
     func process(_ text: String, date: Date = .now, entryDate: Date? = nil) async throws -> String {
-        let (dadJokeEnabled, formatDateEnabled, yesterdayEnabled, funFactEnabled, affirmationEnabled, emojiOfDayEnabled, entryDateEnabled) =
+        let (formatDateEnabled, yesterdayEnabled, emojiOfDayEnabled, entryDateEnabled) =
             try await dbQueue.read { db in (
-                try Queries.setting(key: Setting.dadJokeEnabledKey, db: db),
                 try Queries.setting(key: Setting.formatDateEnabledKey, db: db),
                 try Queries.setting(key: Setting.yesterdayEnabledKey, db: db),
-                try Queries.setting(key: Setting.funFactEnabledKey, db: db),
-                try Queries.setting(key: Setting.affirmationEnabledKey, db: db),
                 try Queries.setting(key: Setting.emojiOfDayEnabledKey, db: db),
                 try Queries.setting(key: Setting.entryDateEnabledKey, db: db)
             ) }
@@ -28,59 +30,38 @@ struct TextReplacementEngine {
 
         var result = text
 
-        // 1. {{dad_joke}}
-        if dadJokeEnabled {
-            result = try await replaceDadJokes(in: result)
-        }
-
-        // 2. {{format_date('FMT')}}
+        // 1. {{format_date('FMT')}}
         if formatDateEnabled {
             result = replaceFormatDate(in: result, date: date)
         }
 
-        // 3. {{yesterday}} / {{yesterday('FMT')}}
+        // 2. {{yesterday}} / {{yesterday('FMT')}}
         if yesterdayEnabled {
             result = replaceYesterday(in: result, date: date)
         }
 
-        // 4. {{fun_fact}}
-        if funFactEnabled {
-            result = try await replaceFunFacts(in: result)
-        }
-
-        // 5. {{affirmation}}
-        if affirmationEnabled {
-            result = try await replaceAffirmations(in: result)
-        }
-
-        // 6. {{emoji_of_day}}
+        // 3. {{emoji_of_day}}
         if emojiOfDayEnabled {
             result = replaceEmojiOfDay(in: result, date: date)
         }
 
-        // 7. {{entry_date}} / {{entry_date('FMT')}}
+        // 4. {{entry_date}} / {{entry_date('FMT')}}
         if entryDateEnabled {
             result = replaceEntryDate(in: result, entryDate: entryDate)
         }
 
-        // 8. Custom regex replacements (in sortOrder)
+        // 5. API plugins. Runs after the built-in tokens so remote text can't inject
+        //    {{today}} and friends, and before custom regex so the user's own rules still
+        //    apply to plugin output.
+        if !plugins.isEmpty {
+            result = await replacePluginTokens(in: result)
+        }
+
+        // 6. Custom regex replacements (in sortOrder)
         for replacement in customReplacements {
             result = applyCustomReplacement(replacement, to: result)
         }
 
-        return result
-    }
-
-    private func replaceDadJokes(in text: String) async throws -> String {
-        let token = "{{dad_joke}}"
-        guard text.contains(token) else { return text }
-        var result = text
-        while result.contains(token) {
-            let joke = try await dadJokeFetcher()
-            if let range = result.range(of: token) {
-                result.replaceSubrange(range, with: joke)
-            }
-        }
         return result
     }
 
@@ -133,29 +114,28 @@ struct TextReplacementEngine {
         } while true
     }
 
-    private func replaceFunFacts(in text: String) async throws -> String {
-        let token = "{{fun_fact}}"
-        guard text.contains(token) else { return text }
-        var result = text
-        while result.contains(token) {
-            let fact = try await funFactFetcher()
-            if let range = result.range(of: token) {
-                result.replaceSubrange(range, with: fact)
-            }
-        }
-        return result
-    }
+    private static let pluginTokenRegex = try! NSRegularExpression(pattern: #"\{\{([a-z][a-z0-9_]*)\}\}"#)
 
-    private func replaceAffirmations(in text: String) async throws -> String {
-        let token = "{{affirmation}}"
-        guard text.contains(token) else { return text }
-        var result = text
-        while result.contains(token) {
-            let affirmation = try await affirmationFetcher()
-            if let range = result.range(of: token) {
-                result.replaceSubrange(range, with: affirmation)
-            }
+    // Replaces every {{tag}} of an active plugin in a single scan of the input, one fetch per
+    // occurrence. Because the scan runs over the original text, one plugin's output is never
+    // re-scanned for another plugin's tag.
+    private func replacePluginTokens(in text: String) async -> String {
+        var byTag: [String: ResolvablePlugin] = [:]
+        for plugin in plugins where byTag[plugin.tag] == nil { byTag[plugin.tag] = plugin }
+
+        let ns = text as NSString
+        let matches = Self.pluginTokenRegex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return text }
+
+        var result = ""
+        var cursor = 0
+        for match in matches {
+            guard let plugin = byTag[ns.substring(with: match.range(at: 1))] else { continue }
+            result += ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+            result += await plugin.resolve()
+            cursor = match.range.location + match.range.length
         }
+        result += ns.substring(from: cursor)
         return result
     }
 

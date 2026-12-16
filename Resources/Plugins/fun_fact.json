@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "fun_fact",
+  "tag": "fun_fact",
+  "name": "Fun Fact",
+  "description": "A random fun fact from uselessfacts.jsph.pl",
+  "enabledByDefault": true,
+  "request": {
+    "url": "https://uselessfacts.jsph.pl/api/v2/facts/random",
+    "query": { "language": "en" },
+    "headers": { "Accept": "application/json" },
+    "timeoutSeconds": 10
+  },
+  "response": {
+    "format": "json",
+    "template": "${text}"
+  },
+  "output": { "flatten": true, "maxLength": 500, "fallback": "" }
+}

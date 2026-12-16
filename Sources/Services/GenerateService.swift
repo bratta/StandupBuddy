@@ -11,11 +11,17 @@ struct GenerateService {
         try await GitHubService.fetchOpenPRs(repos: repos)
     }
 
-    init(dbQueue: DatabaseQueue) {
+    /// - Parameter plugins: active API plugins (from `PluginStore.resolvablePlugins()`).
+    init(dbQueue: DatabaseQueue, plugins: [ResolvablePlugin] = []) {
         self.dbQueue = dbQueue
-        self.textEngine = TextReplacementEngine(dbQueue: dbQueue)
+        var engine = TextReplacementEngine(dbQueue: dbQueue)
+        engine.plugins = plugins
+        self.textEngine = engine
         self.workdayCalc = WorkdayCalculator(dbQueue: dbQueue)
     }
+
+    /// Tags of the plugins the text engine will resolve (for tests).
+    var pluginTags: [String] { textEngine.plugins.map(\.tag) }
 
     func generate(today: Date = .now) async throws -> String {
         let repos = try await dbQueue.read { db in try Queries.allRepos().fetchAll(db) }

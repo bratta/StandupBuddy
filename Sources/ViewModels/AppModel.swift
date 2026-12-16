@@ -31,11 +31,8 @@ final class AppModel {
     var songPlaylistWarning: String? = nil
 
     // Settings
-    var dadJokeEnabled: Bool = true
     var formatDateEnabled: Bool = true
     var yesterdayEnabled: Bool = true
-    var funFactEnabled: Bool = true
-    var affirmationEnabled: Bool = true
     var emojiOfDayEnabled: Bool = true
     var entryDateEnabled: Bool = true
     var repos: [RepositoryConfig] = []
@@ -72,6 +69,12 @@ final class AppModel {
     var songPlaylistName: String = ""
     var songPlaylistShareURL: String = ""
 
+    // API plugins (<dataFolder>/plugins/*.json)
+    let pluginStore = PluginStore()
+
+    /// The user-chosen data folder holding the database and the plugins folder.
+    var dataFolderURL: URL? { manager.folderURL }
+
     init(manager: DatabaseManager) {
         self.manager = manager
     }
@@ -94,6 +97,11 @@ final class AppModel {
         await loadRepos()
         await loadCustomReplacements()
         await loadCalendars()
+        await reloadPlugins()
+    }
+
+    func reloadPlugins() async {
+        await pluginStore.reload(dataFolder: dataFolderURL, dbQueue: dbQueue)
     }
 
     func loadItems() async {
@@ -155,13 +163,10 @@ final class AppModel {
     func loadSettings() async {
         guard let dbQueue else { return }
         do {
-            (dadJokeEnabled, formatDateEnabled, yesterdayEnabled, funFactEnabled, affirmationEnabled, emojiOfDayEnabled, entryDateEnabled, showCompletedEntries) =
+            (formatDateEnabled, yesterdayEnabled, emojiOfDayEnabled, entryDateEnabled, showCompletedEntries) =
                 try await dbQueue.read { db in (
-                    try Queries.setting(key: Setting.dadJokeEnabledKey, db: db),
                     try Queries.setting(key: Setting.formatDateEnabledKey, db: db),
                     try Queries.setting(key: Setting.yesterdayEnabledKey, db: db),
-                    try Queries.setting(key: Setting.funFactEnabledKey, db: db),
-                    try Queries.setting(key: Setting.affirmationEnabledKey, db: db),
                     try Queries.setting(key: Setting.emojiOfDayEnabledKey, db: db),
                     try Queries.setting(key: Setting.entryDateEnabledKey, db: db),
                     try Queries.setting(key: Setting.showCompletedEntriesKey, default: false, db: db)

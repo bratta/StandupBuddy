@@ -21,6 +21,10 @@ struct SettingsView: View {
                 .tabItem { Label("Replacements", systemImage: "text.magnifyingglass") }
                 .environment(model)
 
+            PluginsSettingsView()
+                .tabItem { Label("Plugins", systemImage: "puzzlepiece.extension") }
+                .environment(model)
+
             GitHubSettingsView()
                 .tabItem { Label("GitHub", systemImage: "chevron.left.forwardslash.chevron.right") }
                 .environment(model)
